@@ -23,6 +23,8 @@
 #define SDA_PIN 18
 #define SCL_PIN 46
 #define USE_OTA // Uncomment to enable OTA updates
+//#define UPDATE_CREDENTIALS // Uncomment to update Wi-Fi credentials in Preferences
+                           // Be sure to change the ssid and/or password in writeCredentials()
 //#define TEST_WITHOUT_INA226
 
 using namespace std::chrono_literals;
@@ -44,6 +46,7 @@ std::queue<std::string> errorQueue;
 std::mutex errorQueueMutex;
 
 void readCredentials(std::string&ssid, std::string& password);
+void writeCredentials();
 bool connectToWifi(bool fromSetup = false);
 std::string CurrentTime();
 std::string generateTimeBasedFilename(const std::string& directory);
@@ -59,6 +62,11 @@ void setup()
 {  
   Serial.begin(921600);
   increaseStackSizeForUploadThread();
+
+#ifdef UPDATE_CREDENTIALS
+  writeCredentials();
+#endif
+
   connectToWifi(true);
   LittleFS.begin(true); // Format on fail
   serialPrint("LittleFS initialized successfully");
@@ -156,6 +164,34 @@ void readCredentials(std::string&ssid, std::string& password)
   
   // Always close the preferences when done
   preferences.end();
+}
+
+void writeCredentials()
+{
+#ifdef UPDATE_CREDENTIALS
+  const std::string ssid = ""; // Replace with your actual SSID
+  const std::string password = ""; // Replace with your actual password
+
+  if( ssid.empty() || password.empty())
+  {
+    serialPrint("SSID or Password is empty. Please provide valid credentials.");
+    return;
+  }
+
+  Preferences preferences;
+
+  // Open Preferences with 'credentials' namespace in R/W mode
+  preferences.begin("credentials", false);
+
+  // Write credentials to Preferences
+  preferences.putString("ssid", ssid.c_str());
+  preferences.putString("password", password.c_str());
+
+  serialPrint("Credentials stored successfully");
+
+  // Always close the preferences when done
+  preferences.end();
+#endif
 }
 
 bool connectToWifi(bool fromSetup /*= false*/)
